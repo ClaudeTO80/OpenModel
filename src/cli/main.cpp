@@ -307,23 +307,6 @@ void usage();
 
 namespace H2 = OpenModel::Heat2D;
 
-/** @brief True when the first command of a script is `analysis heat 2d mesh` (comments and blank lines skipped). */
-bool isMeshHeatScript(const std::string& text) {
-    std::istringstream lines(text);
-    std::string line;
-    while (std::getline(lines, line)) {
-        const std::size_t hash = line.find('#');
-        if (hash != std::string::npos) line.erase(hash);
-        std::istringstream words(line);
-        std::vector<std::string> w;
-        std::string token;
-        while (words >> token) w.push_back(token);
-        if (w.empty()) continue;
-        return w.size() >= 4 && w[0] == "analysis" && w[1] == "heat" && w[2] == "2d" && w[3] == "mesh";
-    }
-    return false;
-}
-
 /** @brief Writes the CSV to a file, or to standard output when no path is given. */
 bool writeCsvOutput(const std::string& csv, const std::string& path) {
     if (path.empty()) {
@@ -378,7 +361,7 @@ int runHeat2dCommand(int argc, char** argv) {
     const std::string scriptPath = argv[2];
     std::string text;
     if (!readTextFile(scriptPath, text)) return 1;
-    if (isMeshHeatScript(text)) return runMeshHeat2d(scriptPath, text, csvPath);
+    if (H2::isMeshHeat2dScript(text)) return runMeshHeat2d(scriptPath, text, csvPath);
 
     H2::ScriptProblem problem;
     std::vector<std::string> errors;

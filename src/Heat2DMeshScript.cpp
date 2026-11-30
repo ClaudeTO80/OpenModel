@@ -8,6 +8,7 @@
 #include <sstream>
 #include <stdexcept>
 #include <utility>
+#include <vector>
 
 /**
  * @file Heat2DMeshScript.cpp
@@ -277,6 +278,22 @@ std::string meshResultToCsv(const TriangleMesh& mesh, const MeshResult& result) 
         }
     }
     return os.str();
+}
+
+bool isMeshHeat2dScript(const std::string& text) {
+    std::istringstream lines(text);
+    std::string line;
+    while (std::getline(lines, line)) {
+        const std::size_t hash = line.find('#');
+        if (hash != std::string::npos) line.erase(hash);
+        std::istringstream words(line);
+        std::vector<std::string> w;
+        std::string token;
+        while (words >> token) w.push_back(token);
+        if (w.empty()) continue;
+        return w.size() >= 4 && w[0] == "analysis" && w[1] == "heat" && w[2] == "2d" && w[3] == "mesh";
+    }
+    return false;
 }
 
 } // namespace OpenModel::Heat2D

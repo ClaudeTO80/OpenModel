@@ -6,12 +6,14 @@
  */
 #include <OpenModel/Heat2DGmsh.hpp>
 #include <OpenModel/Heat2DMeshScript.hpp>
+#include <OpenModel/Heat2DWebJson.hpp>
 #include <OpenModel/Heat2DMesh.hpp>
 
 #include <gmsh.h>
 
 #include <algorithm>
 #include <cmath>
+#include <fstream>
 #include <iostream>
 #include <sstream>
 #include <string>
@@ -160,6 +162,42 @@ void testTransientRun() {
     }
 }
 
+/** @brief Number of elements of a flat JSON array under the key (no nested arrays); -1 when missing. */
+long jsonArrayLength(const std::string& json, const std::string& key) {
+    const std::string needle = "\"" + key + "\":[";
+    const std::size_t start = json.find(needle);
+    if (start == std::string::npos) return -1;
+    std::size_t i = start + needle.size();
+    if (i < json.size() && json[i] == ']') return 0;
+    long commas = 0;
+    for (; i < json.size() && json[i] != ']'; ++i)
+        if (json[i] == ',') ++commas;
+    return commas + 1;
+}
+
+void testWebReply() {
+    // The WebUI reply of the same mesh script: ok, one coordinate per node, three indices per triangle.
+    const std::string path = "heat2d_run_web.step";
+    writeAnnulusStep(path);
+    const std::string reply = heat2dMeshReply(annulusScript(path, "step steady"));
+    std::ofstream("heat2d_web_mesh.json") << reply;
+    CHECK(reply.find("\"ok\":true") != std::string::npos);
+    MeshScriptProblem problem;
+    std::vector<std::string> errors;
+    CHECK(parseMeshScript(annulusScript(path, "step steady"), problem, errors));
+    TriangleMesh mesh;
+    MeshResult result;
+    CHECK(runMeshScript(problem, mesh, result).empty());
+    CHECK(jsonArrayLength(reply, "x") == static_cast<long>(mesh.nodes.size()));
+    CHECK(jsonArrayLength(reply, "y") == static_cast<long>(mesh.nodes.size()));
+    CHECK(jsonArrayLength(reply, "triangles") == static_cast<long>(3 * mesh.triangles.size()));
+    CHECK(reply.find("\"converged\":true") != std::string::npos);
+
+    // A failing script gives an error reply, not a mesh.
+    const std::string bad = heat2dMeshReply(annulusScript("this_file_does_not_exist.step", "step steady"));
+    CHECK(bad.find("\"ok\":false") != std::string::npos);
+}
+
 void testMissingStepFile() {
     MeshScriptProblem problem;
     std::vector<std::string> errors;
@@ -176,6 +214,7 @@ void testMissingStepFile() {
 int main() {
     testScriptMatchesApi();
     testTransientRun();
+    testWebReply();
     testMissingStepFile();
     if (g_failures == 0) {
         std::cout << "heat2d_mesh_run_test: all checks passed\n";

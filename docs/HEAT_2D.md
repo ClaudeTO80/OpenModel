@@ -240,6 +240,22 @@ Verified in CTest: `openmodel_cli_heat2d` on `examples/heat2d/plate_fourier.txt`
 3.6e-5), and `openmodel_cli_heat2d_missing_file` (exit 1). The mesh path of the command is not run by CTest: its
 parser and runner are tested by `heat2d_mesh_script_test` and `heat2d_mesh_run_test`.
 
+### WebUI (Heat 2D panel)
+
+The WebUI has a "Heat 2D…" button in the ribbon and a "Heat conduction 2D" section in the sidebar: a script box with a
+template, the run button, a time selector, a temperature map drawn on a canvas, the summary and the CSV download. The
+backend is `openmodel_heat2d_run`: `src/webui/main.cpp` calls `heat2dStructuredReply` (core) or, for a mesh script,
+`heat2dMeshReply` (Gmsh backend); the reply format is described in `include/OpenModel/Heat2DWebJson.hpp`.
+
+The map is drawn by rasterising the triangles of the reply with a linear interpolation of the nodal temperatures; the
+colour ramp is inferno-like. A structured cell is drawn when its four corners are active, so a hole is drawn at element
+resolution. Verified: the C++ replies are checked in CTest (`heat2d_web_test`, `heat2d_mesh_run_test`); the two replies
+were parsed with `JSON.parse` in Node.js and the rasteriser and colour ramp were checked on cases with known answers
+(29 checks). The template of the panel runs through `openmodel heat2d` and converges.
+
+Not verified: the WebUI executable itself is not compiled in this environment (the WebUI SDK is not installed here), and
+the panel was not opened in a browser. Those two checks remain to be done on a machine with the SDK.
+
 ## 6. Limits (not done or not verified)
 
 * Staircase boundary for holes in the structured solver: first-order geometric error. Curved holes need the mesh path (5b).

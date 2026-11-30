@@ -23,6 +23,11 @@
 #include <OpenModel/GmshSettings.hpp>
 #include <OpenModel/Heat1DDisplay.hpp>
 #include <OpenModel/Heat1DScript.hpp>
+#include <OpenModel/Heat2DMeshScript.hpp>
+#include <OpenModel/Heat2DWebJson.hpp>
+#ifdef OPENMODEL_HAS_GMSH
+#include <OpenModel/Heat2DGmsh.hpp>
+#endif
 #include <OpenModel/ModelBinaryIO.hpp>
 #include <OpenModel/MeshData.hpp>
 #include <OpenModel/MeshRuns.hpp>
@@ -1791,6 +1796,28 @@ void heat1dRun(webui_event_t* e) {
 }
 
 /**
+ * @brief Handler of "openmodel_heat2d_run": runs a 2D heat script, structured or mesh (see Heat2DWebJson.hpp for the reply).
+ *
+ * A mesh script needs the Gmsh backend; without it the reply says so. Like the 1D handler, it works on its own result
+ * and does not touch the structural model.
+ */
+void heat2dRun(webui_event_t* e) {
+    const std::string script = getStringArg(e, 0);
+    std::string reply;
+    if (OpenModel::Heat2D::isMeshHeat2dScript(script)) {
+#ifdef OPENMODEL_HAS_GMSH
+        reply = OpenModel::Heat2D::heat2dMeshReply(script);
+#else
+        reply = OpenModel::Heat2D::heat2dErrorReply(
+            {"analysis heat 2d mesh needs the Gmsh backend (configure with OPENMODEL_BUILD_GMSH_BACKEND=ON)"});
+#endif
+    } else {
+        reply = OpenModel::Heat2D::heat2dStructuredReply(script);
+    }
+    webui_return_string(e, reply.c_str());
+}
+
+/**
  * @brief Handler of "openmodel_heat1d_show": draws the cross-sections of a heat script and its axis in the viewer.
  *
  * Arguments: the script, and "1" to colour the elements by the temperature of the solution (the script must run) or
@@ -3151,6 +3178,7 @@ int main() {
     webui_bind(window, "openmodel_analysis_delete", analysisDelete);
     webui_bind(window, "openmodel_heat1d_run", heat1dRun);
     webui_bind(window, "openmodel_heat1d_show", heat1dShow);
+    webui_bind(window, "openmodel_heat2d_run", heat2dRun);
     webui_bind(window, "openmodel_create_group", createGroupHandler);
     webui_bind(window, "openmodel_list_groups", listGroupsHandler);
     webui_bind(window, "openmodel_show_group", showGroupHandler);

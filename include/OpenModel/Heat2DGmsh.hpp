@@ -44,4 +44,10 @@ TriangleMesh meshPlanarStepGmsh(const std::string& path, double size, std::strin
  */
 std::string runMeshScript(const MeshScriptProblem& problem, TriangleMesh& mesh, MeshResult& result);
 
+/**
+ * @brief Parses, meshes and solves a mesh script and returns the WebUI reply (see Heat2DWebJson.hpp).
+ * @param script the whole script text
+ */
+std::string heat2dMeshReply(const std::string& script);
+
 } // namespace OpenModel::Heat2D

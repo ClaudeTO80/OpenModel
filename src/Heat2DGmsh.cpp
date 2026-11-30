@@ -1,4 +1,5 @@
 #include <OpenModel/Heat2DGmsh.hpp>
+#include <OpenModel/Heat2DWebJson.hpp>
 
 #include <gmsh.h>
 
@@ -181,6 +182,17 @@ std::string runMeshScript(const MeshScriptProblem& problem, TriangleMesh& mesh, 
     if (!err.empty()) return err;
     result = solveMesh(mesh, model, problem.options);
     return result.error;
+}
+
+std::string heat2dMeshReply(const std::string& script) {
+    MeshScriptProblem problem;
+    std::vector<std::string> errors;
+    if (!parseMeshScript(script, problem, errors)) return heat2dErrorReply(errors);
+    TriangleMesh mesh;
+    MeshResult result;
+    const std::string error = runMeshScript(problem, mesh, result);
+    if (!error.empty()) return heat2dErrorReply({error});
+    return heat2dMeshResultReply(mesh, result, meshResultToCsv(mesh, result));
 }
 
 } // namespace OpenModel::Heat2D

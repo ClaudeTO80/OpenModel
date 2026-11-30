@@ -53,4 +53,10 @@ bool parseMeshScript(const std::string& text, MeshScriptProblem& problem, std::v
  */
 std::string meshResultToCsv(const TriangleMesh& mesh, const MeshResult& result);
 
+/**
+ * @brief True when the first command of a script is `analysis heat 2d mesh` (comments and blank lines skipped).
+ *        Used to choose between the structured and the mesh runner; the parser of the chosen runner reports the rest.
+ */
+bool isMeshHeat2dScript(const std::string& text);
+
 } // namespace OpenModel::Heat2D
