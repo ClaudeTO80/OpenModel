@@ -232,7 +232,7 @@ if(OPENMODEL_BUILD_WEBUI)
         HINTS "${OPENMODEL_WEBUI_ROOT}" "${OPENMODEL_WEBUI_ROOT}/include"
         PATH_SUFFIXES include)
     find_library(OPENMODEL_WEBUI_LIBRARY
-        NAMES webui-2 webui
+        NAMES webui-2 webui-2-static webui
         HINTS "${OPENMODEL_WEBUI_ROOT}" "${OPENMODEL_WEBUI_ROOT}/lib" "${OPENMODEL_WEBUI_ROOT}/lib64"
         PATH_SUFFIXES lib lib64)
     if(NOT OPENMODEL_WEBUI_INCLUDE_DIR OR NOT OPENMODEL_WEBUI_LIBRARY)
@@ -262,8 +262,12 @@ ${_bytes}0x00};
         # webui.h pulls in <windows.h>, whose min/max macros break std::numeric_limits<T>::max().
         target_compile_definitions(openmodel-webui PRIVATE NOMINMAX)
     endif()
-    target_link_libraries(openmodel-webui PRIVATE OpenModel::Core "${OPENMODEL_WEBUI_LIBRARY}")
-    target_compile_features(openmodel-webui PRIVATE cxx_std_17)
+    # The core links TK4CPP privately, so the WebUI needs its components too for the TK4CPP headers it includes.
+    target_link_libraries(openmodel-webui PRIVATE OpenModel::Core ${OPENMODEL_TK4CPP_LIBRARIES} Threads::Threads "${OPENMODEL_WEBUI_LIBRARY}")
+    # TK4CPP headers used by the WebUI (Encode/Base64.h and the headers it includes) need C++23 (std::expected, std::ranges,
+    # std::span). The requirement is declared here explicitly, so it does not depend on the TK4CPP targets being linked
+    # or on how TK4CPP was installed.
+    target_compile_features(openmodel-webui PRIVATE cxx_std_23)
     set_target_properties(openmodel-webui PROPERTIES OUTPUT_NAME openmodel-webui)
 endif()
 
