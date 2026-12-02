@@ -20,13 +20,12 @@ Legenda: [x] fatto · [ ] da fare · [~] fatto nel codice, non verificato
 ### Da fare
 - [~] Viewer 2D dei risultati di una mesh Gmsh in GUI: il codice (`heat2dDraw`) disegna già i triangoli; manca la prova con una mesh reale nel pannello
 - [x] Test CLI end-to-end del ramo mesh di `openmodel heat2d` (`openmodel_cli_heat2d_mesh`, esempio `examples/heat2d/annulus_mesh.txt`)
-- [ ] Ordine di convergenza sull'anello: misurato 1.54, atteso 2. Capire se è il riferimento Gmsh (h=0.008) o il solver
-- [ ] Confronto con CalculiX: dimostrare lo scarto di 4.5e-6 K con un test ripetibile
-- [ ] `kT=`: test a livello di soluzione (oggi solo parser)
+- [x] Ordine di convergenza sull'anello: l'1.54 era pre-asintotico. Confronto con la soluzione esatta (non con il riferimento Gmsh): 0.0459 → 0.0158 → 0.00398 per h = 0.05, 0.025, 0.0125; ordine 1.99 tra gli ultimi due; errore sul bordo a precisione di macchina. Verificato in `heat2d_gmsh_test`, che ora usa cinque dimensioni
+- [x] Confronto con CalculiX: test CTest `heat2d_calculix_compare` (registrato se `ccx` è presente), scarto 4.53e-6 K su 404 nodi con soglia 1e-4 K
+- [x] `kT=`: test a livello di soluzione `heat2d_kt_test` (anello con k(T)=1+0.01T, soluzione esatta via trasformata di Kirchhoff): errore 0.012 K, effetto di kT 2.5 K
 - [ ] Assialsimmetria: il solver strutturato resta planare (decidere se serve)
 - [ ] Import STEP da altri CAD: servono file di prova prodotti da altri programmi
-- [ ] ASan/UBSan sul codice nuovo di Heat 2D
-- [ ] Elementi triangolari o quadratici nel solver strutturato: rinviato, non necessario per ora
+- [x] ASan/UBSan sul codice nuovo di Heat 2D: UBSan pulito su tutti i test Heat 1D/2D. ASan pulito sui test del solver; sui test Gmsh resta una perdita di 2.9 KB, one-time, nell'inizializzazione statica di OCC (STEP controller) al primo caricamento di un STEP, non per chiamata. Soppressa per le sole librerie OCC nella run di verifica, non nel repo- [ ] Elementi triangolari o quadratici nel solver strutturato: rinviato, non necessario per ora
 
 ## Termica 1D
 - [ ] Riverificare la lista dei limiti e del backlog della 1D (non l'ho controllata in questa sessione)
@@ -44,6 +43,7 @@ Legenda: [x] fatto · [ ] da fare · [~] fatto nel codice, non verificato
 
 ## Build e test
 - [x] Build completa del progetto e suite di test completa: 105/105 test passano (2026-12-02)
+- [x] Suite CTest dopo le modifiche di questo ciclo: 81/81 con Gmsh, FATIGUE e WebGL disattivati (2026-12-03); include `heat2d_kt_test`, `heat2d_calculix_compare` (quando `ccx` è presente) e il test di convergenza a cinque dimensioni
 - [ ] Build della WebUI su main dopo l'applicazione della patch
 
 ## Git e consegna

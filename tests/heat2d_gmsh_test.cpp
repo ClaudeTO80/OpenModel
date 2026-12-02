@@ -82,23 +82,25 @@ double maxError(double h, std::size_t& nodes) {
 }
 
 void testConvergenceOnCurvedBoundary() {
-    // Four sizes: the error must fall at each step, and the observed order between the two finest must be near 2.
-    const double sizes[4] = {0.2, 0.1, 0.05, 0.025};
-    double errors[4] = {0.0, 0.0, 0.0, 0.0};
-    for (int k = 0; k < 4; ++k) {
+    // Five sizes: the error must fall at each step. The order is only asymptotic on fine meshes: between the two
+    // coarsest sizes it is far from 2 (about 0.2 here), between h = 0.05 and 0.025 it is about 1.5, and between
+    // h = 0.025 and 0.0125 it is about 2, which is the expected order of linear triangles. The boundary nodes sit on
+    // the exact circles, so the error is all in the interior.
+    const double sizes[5] = {0.2, 0.1, 0.05, 0.025, 0.0125};
+    double errors[5] = {0.0, 0.0, 0.0, 0.0, 0.0};
+    for (int k = 0; k < 5; ++k) {
         std::size_t nodes = 0;
         errors[k] = maxError(sizes[k], nodes);
         std::cout << "h = " << sizes[k] << ": " << nodes << " nodes, max error " << errors[k] << " K\n";
         CHECK(errors[k] > 0.0);
     }
-    for (int k = 1; k < 4; ++k) CHECK(errors[k] < errors[k - 1]);
-    if (errors[2] > 0.0 && errors[3] > 0.0) {
-        const double order = std::log(errors[2] / errors[3]) / std::log(2.0);
-        std::cout << "observed order between h = 0.05 and 0.025: " << order << "\n";
-        // Linear triangles on a smooth field with a conforming boundary: second order, measured here near 2.
-        CHECK(order > 1.5);
+    for (int k = 1; k < 5; ++k) CHECK(errors[k] < errors[k - 1]);
+    if (errors[3] > 0.0 && errors[4] > 0.0) {
+        const double order = std::log(errors[3] / errors[4]) / std::log(2.0);
+        std::cout << "observed order between h = 0.025 and 0.0125: " << order << "\n";
+        CHECK(order > 1.9);
     }
-    CHECK(errors[3] < 0.02);
+    CHECK(errors[4] < 0.005);
 }
 
 /** @brief Writes a planar model to a STEP file: a rectangle or annulus, built with the OpenCASCADE kernel. */

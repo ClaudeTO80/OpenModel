@@ -379,8 +379,19 @@ if(OPENMODEL_BUILD_TESTS)
     set_tests_properties(${_openmodel_core_test_names} PROPERTIES LABELS "core")
 endif()
 
-# Solver-results fixture (cantilever beam: mesh, CalculiX-style .frd, .csv) written by a Python script, and CLI checks on it.
+# Heat 2D against CalculiX on the same plate with a hole (tests/heat2d_calculix): runs only where ccx is installed.
 find_package(Python3 COMPONENTS Interpreter QUIET)
+find_program(CCX_EXECUTABLE ccx)
+if(OPENMODEL_BUILD_TESTS AND Python3_FOUND AND CCX_EXECUTABLE)
+    add_executable(heat2d_calculix_run tests/heat2d_calculix/heat2d_run.cpp)
+    target_link_libraries(heat2d_calculix_run PRIVATE OpenModel::Core ${OPENMODEL_TK4CPP_LIBRARIES})
+    add_test(NAME heat2d_calculix_compare
+        COMMAND "${Python3_EXECUTABLE}" "${CMAKE_CURRENT_SOURCE_DIR}/tests/heat2d_calculix/compare.py"
+            $<TARGET_FILE:heat2d_calculix_run> "${CMAKE_CURRENT_BINARY_DIR}/heat2d_calculix" --tolerance 1e-4)
+    set_tests_properties(heat2d_calculix_compare PROPERTIES LABELS "integration;calculix" TIMEOUT 300)
+endif()
+
+# Solver-results fixture (cantilever beam: mesh, CalculiX-style .frd, .csv) written by a Python script, and CLI checks on it.
 if(OPENMODEL_BUILD_TESTS AND OPENMODEL_BUILD_CLI AND Python3_FOUND)
     set(_beam_dir "${CMAKE_CURRENT_BINARY_DIR}/beam_fixture")
     add_test(NAME fem_results_fixture
@@ -901,6 +912,10 @@ if(OPENMODEL_BUILD_GMSH_BACKEND)
         target_link_libraries(heat2d_gmsh_test PRIVATE openmodel_gmsh)
         add_test(NAME heat2d_gmsh_test COMMAND heat2d_gmsh_test)
         set_tests_properties(heat2d_gmsh_test PROPERTIES LABELS "integration;gmsh" TIMEOUT 300)
+        add_executable(heat2d_kt_test tests/heat2d_kt_test.cpp)
+        target_link_libraries(heat2d_kt_test PRIVATE openmodel_gmsh)
+        add_test(NAME heat2d_kt_test COMMAND heat2d_kt_test)
+        set_tests_properties(heat2d_kt_test PROPERTIES LABELS "integration;gmsh" TIMEOUT 300)
         add_executable(gmsh_structured_test tests/gmsh_structured_test.cpp)
         target_link_libraries(gmsh_structured_test PRIVATE openmodel_gmsh)
         add_test(NAME gmsh_structured_test COMMAND gmsh_structured_test)
@@ -921,6 +936,7 @@ if(OPENMODEL_BUILD_GMSH_BACKEND)
             openmodel_copy_gmsh_runtime(gmsh_integration_test)
             openmodel_copy_gmsh_runtime(gmsh_structured_test)
             openmodel_copy_gmsh_runtime(heat2d_gmsh_test)
+            openmodel_copy_gmsh_runtime(heat2d_kt_test)
             openmodel_copy_gmsh_runtime(heat2d_mesh_run_test)
             openmodel_copy_gmsh_runtime(heat2d_gmsh_compare_test)
         endif()
