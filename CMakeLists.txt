@@ -301,6 +301,12 @@ if(OPENMODEL_BUILD_TESTS)
         set_tests_properties(openmodel_cli_heat2d PROPERTIES PASS_REGULAR_EXPRESSION "converged")
         add_test(NAME openmodel_cli_heat2d_missing_file COMMAND openmodel-cli heat2d ${CMAKE_SOURCE_DIR}/examples/heat2d/does_not_exist.txt)
         set_tests_properties(openmodel_cli_heat2d_missing_file PROPERTIES WILL_FAIL TRUE)
+        if(OPENMODEL_BUILD_GMSH_BACKEND)
+            # Mesh script: the STEP path in the script is relative to the repository root.
+            add_test(NAME openmodel_cli_heat2d_mesh COMMAND openmodel-cli heat2d examples/heat2d/annulus_mesh.txt
+                     WORKING_DIRECTORY ${CMAKE_SOURCE_DIR})
+            set_tests_properties(openmodel_cli_heat2d_mesh PROPERTIES PASS_REGULAR_EXPRESSION "converged")
+        endif()
         string(REPLACE "." "\\." _openmodel_version_regex "${PROJECT_VERSION}")
         set_tests_properties(openmodel_cli_version PROPERTIES PASS_REGULAR_EXPRESSION "^OpenModel ${_openmodel_version_regex}\n$")
         add_test(NAME openmodel_cli_validate_demo COMMAND openmodel-cli validate-demo)

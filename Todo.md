@@ -19,7 +19,7 @@ Legenda: [x] fatto · [ ] da fare · [~] fatto nel codice, non verificato
 
 ### Da fare
 - [~] Viewer 2D dei risultati di una mesh Gmsh in GUI: il codice (`heat2dDraw`) disegna già i triangoli; manca la prova con una mesh reale nel pannello
-- [ ] Test CLI end-to-end del ramo mesh di `openmodel heat2d`
+- [x] Test CLI end-to-end del ramo mesh di `openmodel heat2d` (`openmodel_cli_heat2d_mesh`, esempio `examples/heat2d/annulus_mesh.txt`)
 - [ ] Ordine di convergenza sull'anello: misurato 1.54, atteso 2. Capire se è il riferimento Gmsh (h=0.008) o il solver
 - [ ] Confronto con CalculiX: dimostrare lo scarto di 4.5e-6 K con un test ripetibile
 - [ ] `kT=`: test a livello di soluzione (oggi solo parser)
@@ -43,7 +43,7 @@ Legenda: [x] fatto · [ ] da fare · [~] fatto nel codice, non verificato
 - [x] Icona dell'app dal logo: favicon SVG con PNG incorporato, copia accanto all'eseguibile, installazione (`0812100`)
 
 ## Build e test
-- [ ] Build completa del progetto e suite di test completa (oggi solo i target Heat 2D)
+- [x] Build completa del progetto e suite di test completa: 105/105 test passano (2026-12-02)
 - [ ] Build della WebUI su main dopo l'applicazione della patch
 
 ## Git e consegna

@@ -1,0 +1,10 @@
+# Annulus r in [0.2, 1] as a CAD face: the mesh script reads it through Gmsh (see docs/HEAT_2D.md, section 5b).
+# Run from the repository root (the STEP path is relative to it).
+analysis heat 2d mesh
+geometry step file=examples/heat2d/annulus.step size=0.08
+material k=1 rhocp=1
+boundary tag=1 temperature T=0
+boundary tag=2 temperature T=50
+heat q=1
+job MAIN solver=internal
+step steady
