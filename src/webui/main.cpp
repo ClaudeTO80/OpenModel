@@ -9,6 +9,10 @@
  */
 #include <webui.h>
 
+#include <filesystem>
+#include <fstream>
+#include <iterator>
+
 #include <OpenModel/AbaqusInpWriter.hpp>
 #include <OpenModel/AnalysisSetup.hpp>
 #include <OpenModel/BuildInfo.hpp>
@@ -3152,9 +3156,43 @@ const void* fileHandler(const char* filename, int* length) {
 
 } // namespace
 
-int main() {
+/**
+ * @brief Reads a whole file as bytes; empty when it cannot be read.
+ */
+std::string readFileBytes(const std::filesystem::path& path) {
+    std::ifstream in(path, std::ios::binary);
+    if (!in) return {};
+    return std::string(std::istreambuf_iterator<char>(in), std::istreambuf_iterator<char>());
+}
+
+/**
+ * @brief Sets the application icon from openmodel-icon.png, found next to the executable. The icon is the window icon
+ *        (taskbar on Linux) and the page favicon, which Chrome shows in the window and on the taskbar on Windows. The
+ *        favicon is an SVG that embeds the PNG, because webui_set_icon takes text. Without the file the default icon is
+ *        kept, so a missing icon never stops the application.
+ * @param window the window to set
+ * @param argv0  the program name as given to main (its folder is searched)
+ */
+void setAppIcon(size_t window, const char* argv0) {
+    if (argv0 == nullptr) return;
+    std::filesystem::path iconPath;
+    try {
+        iconPath = std::filesystem::absolute(argv0).parent_path() / "openmodel-icon.png";
+    } catch (const std::filesystem::filesystem_error&) {
+        return;
+    }
+    const std::string png = readFileBytes(iconPath);
+    if (png.empty()) return;
+    const std::string svg = "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 256 256\">"
+                            "<image width=\"256\" height=\"256\" href=\"data:image/png;base64," + encodeBase64(png) + "\"/></svg>";
+    webui_set_icon(window, svg.c_str(), "image/svg+xml");
+    webui_set_icon_file(window, iconPath.string().c_str());
+}
+
+int main(int argc, char** argv) {
     const auto window = webui_new_window();
     if (window == 0) return 1;
+    setAppIcon(window, argc > 0 ? argv[0] : nullptr);
     webui_set_size(window, 1500, 950);
     webui_bind(window, "openmodel_defaults", getDefaults);
     webui_bind(window, "openmodel_close_model", closeModelHandler);

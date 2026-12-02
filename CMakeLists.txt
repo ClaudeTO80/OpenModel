@@ -256,8 +256,18 @@ ${_bytes}0x00};
     set(_openmodel_gen_dir "${CMAKE_CURRENT_BINARY_DIR}/generated")
     openmodel_embed_file("${CMAKE_CURRENT_SOURCE_DIR}/src/webui/gui.html" "${_openmodel_gen_dir}/gui_html.inc" gui_html)
     openmodel_embed_file("${CMAKE_CURRENT_SOURCE_DIR}/examples/webgl-fem-viewer/index.html" "${_openmodel_gen_dir}/viewer_html.inc" viewer_html)
-    add_executable(openmodel-webui src/webui/main.cpp)
+    set(_openmodel_webui_sources src/webui/main.cpp)
+    if(WIN32)
+        # Executable icon (Explorer and taskbar). The .rc file is compiled into the executable.
+        list(APPEND _openmodel_webui_sources src/webui/openmodel-webui.rc)
+    endif()
+    add_executable(openmodel-webui ${_openmodel_webui_sources})
     target_include_directories(openmodel-webui PRIVATE "${OPENMODEL_WEBUI_INCLUDE_DIR}" "${_openmodel_gen_dir}")
+    # The window icon is read at run time from openmodel-icon.png next to the executable (see setAppIcon in main.cpp).
+    add_custom_command(TARGET openmodel-webui POST_BUILD
+        COMMAND ${CMAKE_COMMAND} -E copy_if_different
+                "${CMAKE_CURRENT_SOURCE_DIR}/src/webui/icons/openmodel-icon.png"
+                "$<TARGET_FILE_DIR:openmodel-webui>/openmodel-icon.png")
     if(WIN32)
         # webui.h pulls in <windows.h>, whose min/max macros break std::numeric_limits<T>::max().
         target_compile_definitions(openmodel-webui PRIVATE NOMINMAX)
@@ -1325,6 +1335,7 @@ if(OPENMODEL_BUILD_CLI)
 endif()
 if(OPENMODEL_BUILD_WEBUI)
     install(TARGETS openmodel-webui RUNTIME DESTINATION ${CMAKE_INSTALL_BINDIR})
+    install(FILES "${CMAKE_CURRENT_SOURCE_DIR}/src/webui/icons/openmodel-icon.png" DESTINATION ${CMAKE_INSTALL_BINDIR})
 endif()
 install(DIRECTORY examples/webgl-fem-viewer
     DESTINATION ${CMAKE_INSTALL_DATADIR}/OpenModel/examples)

@@ -1,0 +1,2 @@
+/* Executable icon on Windows (Explorer, taskbar). The window icon is set at run time by setAppIcon in main.cpp. */
+IDI_ICON1 ICON "icons/openmodel.ico"
