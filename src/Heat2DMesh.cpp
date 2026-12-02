@@ -30,6 +30,11 @@ const double kGaussPoint = 1.0 / std::sqrt(3.0);
 /** @brief Barycentric shape values at the three edge midpoints: the 3-point rule. */
 const double kMidpointN[3][3] = {{0.5, 0.5, 0.0}, {0.5, 0.0, 0.5}, {0.0, 0.5, 0.5}};
 
+/** @brief Weight of the integrals at radius r: the thickness for a plate, 2 pi r for an axisymmetric model. */
+double weight(const MeshModel& model, double r) {
+    return model.axisymmetric ? 2.0 * std::acos(-1.0) * r : model.thickness;
+}
+
 /** @brief Twice the signed area of a triangle. */
 double twiceArea(const TriangleMesh& m, const std::array<int, 3>& t) {
     const auto& p0 = m.nodes[static_cast<std::size_t>(t[0])];
@@ -71,7 +76,7 @@ bool assembleMesh(const TriangleMesh& m, const MeshModel& model, const std::vect
                 return false;
             }
             const double qs = model.source ? model.source(x, y, t) : 0.0;
-            const double w = model.thickness * area / 3.0;
+            const double w = weight(model, x) * area / 3.0;
             for (int a = 0; a < 3; ++a) {
                 for (int c = 0; c < 3; ++c) {
                     K.add(nodes[a], nodes[c], w * k * (gx[a] * gx[c] + gy[a] * gy[c]));
@@ -102,8 +107,9 @@ bool assembleMesh(const TriangleMesh& m, const MeshModel& model, const std::vect
             for (double sg : {-s, s}) {
                 const double Na = 0.5 * (1.0 - sg);
                 const double Nb = 0.5 * (1.0 + sg);
-                g[ia] += model.thickness * qv * Na * J;
-                g[ib] += model.thickness * qv * Nb * J;
+                const double wgp = weight(model, Na * pa[0] + Nb * pb[0]);
+                g[ia] += wgp * qv * Na * J;
+                g[ib] += wgp * qv * Nb * J;
             }
             continue;
         }
@@ -114,13 +120,14 @@ bool assembleMesh(const TriangleMesh& m, const MeshModel& model, const std::vect
             const double Nb = 0.5 * (1.0 + sg);
             const double Tgp = Na * Ta + Nb * Tb;
             const double a = bc.h + bc.emissivity * model.stefanBoltzmann * (Tgp * Tgp + Tinf * Tinf) * (Tgp + Tinf);
-            const double w = model.thickness * a * J;
+            const double wgp = weight(model, Na * pa[0] + Nb * pb[0]);
+            const double w = wgp * a * J;
             K.add(e.a, e.a, w * Na * Na);
             K.add(e.a, e.b, w * Na * Nb);
             K.add(e.b, e.a, w * Nb * Na);
             K.add(e.b, e.b, w * Nb * Nb);
-            g[ia] += model.thickness * a * Tinf * Na * J;
-            g[ib] += model.thickness * a * Tinf * Nb * J;
+            g[ia] += wgp * a * Tinf * Na * J;
+            g[ib] += wgp * a * Tinf * Nb * J;
         }
     }
     return true;
@@ -144,7 +151,7 @@ bool assembleCapacity(const TriangleMesh& m, const MeshModel& model, Capacity ki
                 err = "volumetric heat capacity must be positive";
                 return false;
             }
-            const double w = model.thickness * rho * area / 3.0;
+            const double w = weight(model, x) * rho * area / 3.0;
             for (int a = 0; a < 3; ++a)
                 for (int c = 0; c < 3; ++c) consistent.add(nodes[a], nodes[c], w * kMidpointN[q][a] * kMidpointN[q][c]);
         }
@@ -234,7 +241,11 @@ bool picardStep(const TriangleMesh& m, const MeshModel& model, const Sparse& C, 
 
 std::string validateMesh(const TriangleMesh& m, const MeshModel& model) {
     if (m.nodes.empty() || m.triangles.empty()) return "the mesh has no nodes or no triangles";
-    if (!(model.thickness > 0.0)) return "thickness must be positive";
+    if (!model.axisymmetric && !(model.thickness > 0.0)) return "thickness must be positive";
+    if (model.axisymmetric) {
+        for (const auto& p : m.nodes)
+            if (!(p[0] >= 0.0)) return "an axisymmetric model needs x = r >= 0 at every node";
+    }
     if (!model.conductivity) return "conductivity is required";
     const int n = static_cast<int>(m.nodes.size());
     for (const auto& tri : m.triangles) {

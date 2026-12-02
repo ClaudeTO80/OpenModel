@@ -37,7 +37,12 @@ struct TriangleMesh {
 
 /** @brief Properties and conditions on the mesh. */
 struct MeshModel {
-    double thickness = 1.0;                       ///< Thickness along z, > 0.
+    double thickness = 1.0;                       ///< Thickness along z, > 0. Not used when axisymmetric.
+    /**
+     * @brief Axisymmetric (r-z) model: the x coordinate is the radius r >= 0 and the solid is a revolution about x = 0.
+     *        The integrals carry the weight 2 pi r instead of the thickness; the y coordinate is z.
+     */
+    bool axisymmetric = false;
     Conductivity2 conductivity;                   ///< k(x, y, T) > 0. Required.
     Source2 source;                               ///< q(x, y, t). Empty = none.
     Field2 volumetricHeatCapacity;                ///< rho c_p(x, y) > 0. Required for a transient run.

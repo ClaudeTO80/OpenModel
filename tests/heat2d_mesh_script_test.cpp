@@ -183,6 +183,24 @@ void testTemperatureDependentK() {
                   "line 3: kT= is not a number"));
 }
 
+void testAxisymmetricScript() {
+    MeshScriptProblem p;
+    std::vector<std::string> errors;
+    CHECK(parseMeshScript("analysis heat 2d mesh axisymmetric\ngeometry step file=a.step size=0.1\n"
+                          "material k=1 rhocp=1\nboundary tag=1 temperature T=0\nstep steady\n", p, errors));
+    CHECK(errors.empty());
+    CHECK(p.model.axisymmetric);
+
+    MeshScriptProblem plain;
+    CHECK(parseMeshScript(kValidHead + "boundary tag=1 temperature T=0\nstep steady\n", plain, errors));
+    CHECK(!plain.model.axisymmetric);
+    CHECK(rejects("analysis heat 2d mesh radial\ngeometry step file=a.step size=0.1\nmaterial k=1 rhocp=1\nstep steady\n",
+                  "line 1: unexpected word 'radial'"));
+    CHECK(rejects("analysis heat 2d mesh axisymmetric\ngeometry step file=a.step size=0.1\n"
+                  "material k=1 rhocp=1 thickness=0.5\nstep steady\n",
+                  "thickness does not apply to an axisymmetric model"));
+}
+
 void testThetaWarning() {
     // theta below 1/2 runs but is reported as a warning with its line number; theta = 1/2 gives no warning.
     MeshScriptProblem p;
@@ -223,6 +241,7 @@ int main() {
     testTokenErrors();
     testMissingSections();
     testTemperatureDependentK();
+    testAxisymmetricScript();
     testThetaWarning();
     testCsv();
 

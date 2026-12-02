@@ -216,6 +216,69 @@ void testPlateWithHoleFromStep() {
     CHECK(maxT <= TH + 1e-9);
 }
 
+/** @brief Writes a rectangle with lower-left corner (x0, y0) and size (w, h) to a STEP file. */
+void writeRectStep(const std::string& path, double x0, double y0, double w, double h) {
+    gmsh::initialize();
+    gmsh::option::setNumber("General.Terminal", 0);
+    gmsh::model::add("writer");
+    gmsh::model::occ::addRectangle(x0, y0, 0.0, w, h);
+    gmsh::model::occ::synchronize();
+    gmsh::write(path);
+    gmsh::finalize();
+}
+
+/**
+ * @brief Axisymmetric (r-z) steady conduction on a rectangle r in [0.5, 1], z in [0, 0.4] with no source: the radial
+ *        profile is T(r) = T1 + (T2 - T1) ln(r / a) / ln(b / a), independent of z. The z sides are insulated; the two
+ *        radial sides carry 0 and 100. The edge tags are set here by position.
+ */
+void testAxisymmetricLogProfile() {
+    const double a = 0.5, b = 1.0, T2 = 100.0;
+    const std::string path = "heat2d_axisym_rect.step";
+    writeRectStep(path, a, 0.0, b - a, 0.4);
+    std::string err;
+    TriangleMesh mesh = meshPlanarStepGmsh(path, 0.03, err);
+    CHECK(err.empty());
+    CHECK(!mesh.nodes.empty());
+    for (auto& e : mesh.edges) {
+        const double ra = mesh.nodes[static_cast<std::size_t>(e.a)][0];
+        const double rb = mesh.nodes[static_cast<std::size_t>(e.b)][0];
+        if (std::abs(ra - a) < 1e-9 && std::abs(rb - a) < 1e-9) e.tag = 1;
+        else if (std::abs(ra - b) < 1e-9 && std::abs(rb - b) < 1e-9) e.tag = 2;
+        else e.tag = 0;  // insulated
+    }
+    MeshModel model;
+    model.axisymmetric = true;
+    model.conductivity = [](double, double, double) { return 1.0; };
+    OpenModel::Heat1D::Boundary inner;
+    inner.kind = BoundaryKind::Temperature;
+    inner.value = [](double) { return 0.0; };
+    OpenModel::Heat1D::Boundary outer;
+    outer.kind = BoundaryKind::Temperature;
+    outer.value = [T2](double) { return T2; };
+    model.boundaries[1] = inner;
+    model.boundaries[2] = outer;
+    Options o;
+    o.steady = true;
+    const MeshResult r = solveMesh(mesh, model, o);
+    CHECK(r.error.empty());
+    CHECK(r.converged);
+
+    double worst = 0.0;
+    for (std::size_t i = 0; i < mesh.nodes.size(); ++i) {
+        const double rr = mesh.nodes[i][0];
+        const double exact = T2 * std::log(rr / a) / std::log(b / a);
+        worst = std::max(worst, std::abs(r.temperatures[0][i] - exact));
+    }
+    std::cout << "axisymmetric log profile: " << mesh.nodes.size() << " nodes, max error " << worst << " K\n";
+    CHECK(worst < 0.5);
+
+    // An axisymmetric model needs r >= 0 at every node.
+    TriangleMesh bad = mesh;
+    bad.nodes[0][0] = -0.1;
+    CHECK(!validateMesh(bad, model).empty());
+}
+
 void testMissingFile() {
     std::string err;
     const TriangleMesh m = meshPlanarStepGmsh("this_file_does_not_exist.step", 0.1, err);
@@ -229,6 +292,7 @@ int main() {
     testConvergenceOnCurvedBoundary();
     testStepRoundTrip();
     testPlateWithHoleFromStep();
+    testAxisymmetricLogProfile();
     testMissingFile();
     if (g_failures == 0) {
         std::cout << "heat2d_gmsh_test: all checks passed\n";

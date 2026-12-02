@@ -108,7 +108,7 @@ bool parseMeshScript(const std::string& text, MeshScriptProblem& problem, std::v
     MeshScriptProblem p;
     Options o;
     bool sawAnalysis = false, sawGeometry = false, sawMaterial = false, sawStep = false, sawHeat = false;
-    bool sawInitial = false, sawJob = false;
+    bool sawInitial = false, sawJob = false, sawAxisymmetric = false, sawThickness = false;
     std::set<int> tagsSeen;
     double k = 0.0, rho = 0.0;
 
@@ -125,6 +125,13 @@ bool parseMeshScript(const std::string& text, MeshScriptProblem& problem, std::v
         if (kw == "analysis") {
             if (c.words.size() < 4 || c.words[1] != "heat" || c.words[2] != "2d" || c.words[3] != "mesh") {
                 errs.push_back(where(c) + "expected 'analysis heat 2d mesh'");
+                continue;
+            }
+            if (c.words.size() == 5 && c.words[4] == "axisymmetric") {
+                p.model.axisymmetric = true;
+                sawAxisymmetric = true;
+            } else if (c.words.size() > 4) {
+                errs.push_back(where(c) + "unexpected word '" + c.words[4] + "' (only 'axisymmetric' is allowed)");
                 continue;
             }
             if (sawAnalysis) errs.push_back(where(c) + "analysis repeated");
@@ -147,6 +154,7 @@ bool parseMeshScript(const std::string& text, MeshScriptProblem& problem, std::v
             if (sawMaterial) errs.push_back(where(c) + "material repeated");
             sawMaterial = true;
             checkKeys(c, {"k", "rhocp", "thickness", "kT"}, errs);
+            if (c.values.count("thickness")) sawThickness = true;
             if (!number(c, "k", k, errs) || !number(c, "rhocp", rho, errs)) continue;
             if (!(k > 0.0)) errs.push_back(where(c) + "k must be positive");
             if (!(rho > 0.0)) errs.push_back(where(c) + "rhocp must be positive");
@@ -261,6 +269,7 @@ bool parseMeshScript(const std::string& text, MeshScriptProblem& problem, std::v
         }
     }
 
+    if (sawAxisymmetric && sawThickness) errs.push_back("thickness does not apply to an axisymmetric model");
     if (!sawAnalysis) errs.push_back("missing 'analysis heat 2d mesh'");
     if (!sawGeometry) errs.push_back("missing 'geometry' line");
     if (!sawMaterial) errs.push_back("missing 'material' line");
