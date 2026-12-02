@@ -165,6 +165,20 @@ void testMissingSections() {
     CHECK(hasError(errors, "missing 'step' line"));
 }
 
+void testThetaWarning() {
+    // theta below 1/2 runs but is reported as a warning with its line number; theta = 1/2 gives no warning.
+    MeshScriptProblem p;
+    std::vector<std::string> errors;
+    CHECK(parseMeshScript(kValidHead + "step transient dt=0.1 end=1 theta=0.25\n", p, errors));
+    CHECK(errors.empty());
+    CHECK(p.warnings.size() == 1);
+    CHECK(!p.warnings.empty() && p.warnings[0].find("line 4: theta below 1/2") == 0);
+
+    MeshScriptProblem q;
+    CHECK(parseMeshScript(kValidHead + "step transient dt=0.1 end=1 theta=0.5\n", q, errors));
+    CHECK(q.warnings.empty());
+}
+
 void testCsv() {
     // Two nodes, two recorded times: header plus 2 x 2 rows, with the times and coordinates written as given.
     TriangleMesh mesh;
@@ -190,6 +204,7 @@ int main() {
     testErrorsWithLineNumbers();
     testTokenErrors();
     testMissingSections();
+    testThetaWarning();
     testCsv();
 
     if (g_failures == 0) {

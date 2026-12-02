@@ -32,6 +32,11 @@ std::string heat2dErrorReply(const std::vector<std::string>& errors);
 std::string heat2dStructuredReply(const std::string& script);
 
 /** @brief Reply of a solved mesh. The mesh and the result must belong together. */
-std::string heat2dMeshResultReply(const TriangleMesh& mesh, const MeshResult& result, const std::string& csv);
+/**
+ * @brief Successful mesh reply. `warnings` (notes that do not stop the run) are listed in the message and in a
+ *        "warnings" array.
+ */
+std::string heat2dMeshResultReply(const TriangleMesh& mesh, const MeshResult& result, const std::string& csv,
+                                  const std::vector<std::string>& warnings = {});
 
 } // namespace OpenModel::Heat2D

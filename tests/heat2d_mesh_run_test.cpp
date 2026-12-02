@@ -193,6 +193,11 @@ void testWebReply() {
     CHECK(jsonArrayLength(reply, "triangles") == static_cast<long>(3 * mesh.triangles.size()));
     CHECK(reply.find("\"converged\":true") != std::string::npos);
 
+    // A transient run with theta below 1/2 still solves, and its warning reaches the reply.
+    const std::string warned = heat2dMeshReply(annulusScript(path, "step transient dt=0.01 end=0.02 theta=0.25"));
+    CHECK(warned.find("\"ok\":true") != std::string::npos);
+    CHECK(warned.find("\"warnings\":[\"line 7: theta below 1/2") != std::string::npos);
+
     // A failing script gives an error reply, not a mesh.
     const std::string bad = heat2dMeshReply(annulusScript("this_file_does_not_exist.step", "step steady"));
     CHECK(bad.find("\"ok\":false") != std::string::npos);

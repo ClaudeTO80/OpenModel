@@ -39,6 +39,7 @@ struct MeshScriptProblem {
     Options options;               ///< Steady or transient run.
     double initialT = 0.0;         ///< Constant initial temperature for a transient run.
     bool hasInitial = false;       ///< True when the script gave an initial temperature.
+    std::vector<std::string> warnings; ///< Notes that do not stop the run (e.g. theta below 1/2), with line numbers.
 };
 
 /**

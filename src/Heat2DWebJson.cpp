@@ -126,7 +126,8 @@ std::string heat2dStructuredReply(const std::string& script) {
            ",\"csv\":" + jsonText(resultToCsv(result, problem)) + "}";
 }
 
-std::string heat2dMeshResultReply(const TriangleMesh& mesh, const MeshResult& result, const std::string& csv) {
+std::string heat2dMeshResultReply(const TriangleMesh& mesh, const MeshResult& result, const std::string& csv,
+                                  const std::vector<std::string>& warnings) {
     std::vector<double> x, y;
     for (const auto& p : mesh.nodes) {
         x.push_back(p[0]);
@@ -136,15 +137,16 @@ std::string heat2dMeshResultReply(const TriangleMesh& mesh, const MeshResult& re
     for (const auto& t : mesh.triangles)
         for (const int n : t) triangles.push_back(n);
 
-    const std::string message = std::to_string(mesh.nodes.size()) + " nodes, " + std::to_string(mesh.triangles.size()) +
+    std::string message = std::to_string(mesh.nodes.size()) + " nodes, " + std::to_string(mesh.triangles.size()) +
                                 " triangles, " + std::to_string(result.times.size()) + " recorded time(s)" +
                                 (result.converged ? "" : ". Picard iteration did not converge");
+    for (const auto& w : warnings) message += "\nWarning: " + w;
     std::string temperatures = "[";
     for (std::size_t k = 0; k < result.temperatures.size(); ++k)
         temperatures += (k ? "," : "") + jsonNumArray(result.temperatures[k]);
     temperatures += "]";
 
-    return "{\"ok\":true,\"message\":" + jsonText(message) + ",\"errors\":[]" +
+    return "{\"ok\":true,\"message\":" + jsonText(message) + ",\"errors\":[],\"warnings\":" + jsonStringArray(warnings) +
            ",\"converged\":" + (result.converged ? "true" : "false") +
            ",\"maxPicardIterations\":" + std::to_string(result.maxPicardIterations) +
            ",\"x\":" + jsonNumArray(x) + ",\"y\":" + jsonNumArray(y) +

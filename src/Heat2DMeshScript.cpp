@@ -239,6 +239,9 @@ bool parseMeshScript(const std::string& text, MeshScriptProblem& problem, std::v
                 o.timeStep = dt;
                 o.endTime = end;
                 if (!optionalNumber(c, "theta", o.theta, errs)) continue;
+                if (o.theta < 0.5) {
+                    p.warnings.push_back(where(c) + "theta below 1/2: the scheme is only conditionally stable, use a small dt");
+                }
                 if (c.values.count("capacity")) {
                     const std::string mode = c.values.at("capacity");
                     if (mode == "consistent") o.capacity = OpenModel::Heat1D::Capacity::Consistent;

@@ -192,7 +192,7 @@ std::string heat2dMeshReply(const std::string& script) {
     MeshResult result;
     const std::string error = runMeshScript(problem, mesh, result);
     if (!error.empty()) return heat2dErrorReply({error});
-    return heat2dMeshResultReply(mesh, result, meshResultToCsv(mesh, result));
+    return heat2dMeshResultReply(mesh, result, meshResultToCsv(mesh, result), problem.warnings);
 }
 
 } // namespace OpenModel::Heat2D
