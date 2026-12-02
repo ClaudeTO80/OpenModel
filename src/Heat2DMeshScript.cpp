@@ -146,7 +146,7 @@ bool parseMeshScript(const std::string& text, MeshScriptProblem& problem, std::v
         } else if (kw == "material") {
             if (sawMaterial) errs.push_back(where(c) + "material repeated");
             sawMaterial = true;
-            checkKeys(c, {"k", "rhocp", "thickness"}, errs);
+            checkKeys(c, {"k", "rhocp", "thickness", "kT"}, errs);
             if (!number(c, "k", k, errs) || !number(c, "rhocp", rho, errs)) continue;
             if (!(k > 0.0)) errs.push_back(where(c) + "k must be positive");
             if (!(rho > 0.0)) errs.push_back(where(c) + "rhocp must be positive");
@@ -154,7 +154,12 @@ bool parseMeshScript(const std::string& text, MeshScriptProblem& problem, std::v
             if (!optionalNumber(c, "thickness", t, errs)) continue;
             if (!(t > 0.0)) errs.push_back(where(c) + "thickness must be positive");
             p.model.thickness = t;
-            p.model.conductivity = [k](double, double, double) { return k; };
+            // Optional linear dependence on temperature: k(T) = k (1 + kT T), with T in the units of the script.
+            // The solver checks that k stays positive.
+            double kT = 0.0;
+            if (!optionalNumber(c, "kT", kT, errs)) continue;
+            if (kT == 0.0) p.model.conductivity = [k](double, double, double) { return k; };
+            else p.model.conductivity = [k, kT](double, double, double T) { return k * (1.0 + kT * T); };
             p.model.volumetricHeatCapacity = [rho](double, double) { return rho; };
         } else if (kw == "boundary") {
             if (c.words.size() < 2) {

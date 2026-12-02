@@ -165,6 +165,24 @@ void testMissingSections() {
     CHECK(hasError(errors, "missing 'step' line"));
 }
 
+void testTemperatureDependentK() {
+    // k(T) = k (1 + kT T): with k = 2 and kT = 0.5, at T = 4 the conductivity is 2 (1 + 2) = 6.
+    MeshScriptProblem p;
+    std::vector<std::string> errors;
+    CHECK(parseMeshScript("analysis heat 2d mesh\ngeometry step file=a.step size=0.1\n"
+                          "material k=2 rhocp=1 kT=0.5\nboundary tag=1 temperature T=0\nstep steady\n", p, errors));
+    CHECK(errors.empty());
+    CHECK(std::abs(p.model.conductivity(0.0, 0.0, 4.0) - 6.0) < 1e-12);
+
+    // Without kT the conductivity is constant.
+    MeshScriptProblem q;
+    CHECK(parseMeshScript(kValidHead + "boundary tag=1 temperature T=0\nstep steady\n", q, errors));
+    CHECK(std::abs(q.model.conductivity(0.0, 0.0, 4.0) - 1.0) < 1e-12);
+
+    CHECK(rejects("analysis heat 2d mesh\ngeometry step file=a.step size=0.1\nmaterial k=1 rhocp=1 kT=hot\nstep steady\n",
+                  "line 3: kT= is not a number"));
+}
+
 void testThetaWarning() {
     // theta below 1/2 runs but is reported as a warning with its line number; theta = 1/2 gives no warning.
     MeshScriptProblem p;
@@ -204,6 +222,7 @@ int main() {
     testErrorsWithLineNumbers();
     testTokenErrors();
     testMissingSections();
+    testTemperatureDependentK();
     testThetaWarning();
     testCsv();
 

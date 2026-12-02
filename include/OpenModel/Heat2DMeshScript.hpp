@@ -16,7 +16,7 @@
  * @code
  * analysis heat 2d mesh
  * geometry step file=plate.step size=0.05      # planar face of the STEP file, linear triangles of size 0.05
- * material k=1 rhocp=1 thickness=1             # constant properties; thickness optional (default 1)
+ * material k=1 rhocp=1 thickness=1 [kT=0]      # k(T) = k (1 + kT T); thickness optional (default 1); kT optional
  * boundary tag=1 temperature T=0               # outer contour
  * boundary tag=2 temperature T=50              # holes
  * heat q=1                                     # volumetric source
@@ -26,7 +26,7 @@
  * @endcode
  *
  * Each tag takes one condition, given once. A tag without a line is insulated. `geometry`, `material`, `heat`, `initial`,
- * `job` and `step` appear once. Properties are constant. Errors are collected with their line numbers.
+ * `job` and `step` appear once. Properties are constant, except k when kT is given (linear in T). Errors are collected with their line numbers.
  */
 
 namespace OpenModel::Heat2D {

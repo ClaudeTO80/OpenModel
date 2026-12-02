@@ -204,7 +204,7 @@ The script reads a STEP planar face, meshes it with Gmsh and solves it with `sol
 ```
 analysis heat 2d mesh
 geometry step file=plate.step size=0.05
-material k=1 rhocp=1 thickness=1
+material k=1 rhocp=1 thickness=1 [kT=0]
 boundary tag=1 temperature T=0
 boundary tag=2 temperature T=50
 heat q=1
@@ -217,7 +217,9 @@ Tag 1 is the outer contour and tag 2 the holes (see above). Boundary kinds: `tem
 `convection h= Tinf= [emissivity=]`; each key is checked against its kind. Errors are collected and reported with their
 line number; the script is read to the end before any result is returned. Checks: `geometry step` form, positive size,
 positive k, rhocp and thickness, whole-number tags that appear once, capacity `consistent|lumped`, only the internal
-solver. Verified: the parser test `heat2d_mesh_script_test` (valid scripts and their values, 26 error cases, most with their line
+solver. Temperature dependence of k is optional: `kT=` gives k(T) = k (1 + kT T), with T in the units of the script; the
+solver checks that k stays positive. A transient `theta` below 1/2 runs but is reported as a warning with its line
+number (the scheme is only conditionally stable); the warning is listed in the reply message and in its `warnings` array. Verified: the parser test `heat2d_mesh_script_test` (valid scripts and their values, 26 error cases, most with their line
 numbers, CSV) and the end-to-end test `heat2d_mesh_run_test` (script on the STEP annulus gives 1554 nodes and max error
 0.0458556 K, identical to the API path; a transient run warms the solid; a missing file is an error). The CSV has the
 header `time,x,y,temperature`, then one row per recorded time and node.
@@ -266,7 +268,8 @@ the panel was not opened in a browser. Those two checks remain to be done on a m
   tested. Gmsh 4.12.1 with OpenCASCADE is installed here (`libgmsh-dev`), so the path is compiled and tested in this
   environment.
 * No time-dependent properties beyond \( T \); \( \rho c_p \) is a function of \( x, y \) only.
-* The theta-method stability limit is not checked (as in Heat1D).
+* The theta-method stability limit is not checked by the solver (as in Heat1D); the mesh script only warns when theta is
+  below 1/2.
 * The plate model is thin: no through-thickness gradient. Whether a 3D model can be reduced to it (small Biot number,
   uniform section along z, or axial symmetry) is a check the user makes; the code does not verify it.
 * Not compared with CalculiX (`*HEAT TRANSFER`) or with another code.
