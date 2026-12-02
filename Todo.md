@@ -23,7 +23,7 @@ Legenda: [x] fatto · [ ] da fare · [~] fatto nel codice, non verificato
 - [x] Ordine di convergenza sull'anello: l'1.54 era pre-asintotico. Confronto con la soluzione esatta (non con il riferimento Gmsh): 0.0459 → 0.0158 → 0.00398 per h = 0.05, 0.025, 0.0125; ordine 1.99 tra gli ultimi due; errore sul bordo a precisione di macchina. Verificato in `heat2d_gmsh_test`, che ora usa cinque dimensioni
 - [x] Confronto con CalculiX: test CTest `heat2d_calculix_compare` (registrato se `ccx` è presente), scarto 4.53e-6 K su 404 nodi con soglia 1e-4 K
 - [x] `kT=`: test a livello di soluzione `heat2d_kt_test` (anello con k(T)=1+0.01T, soluzione esatta via trasformata di Kirchhoff): errore 0.012 K, effetto di kT 2.5 K
-- [ ] Assialsimmetria: il solver strutturato resta planare (decidere se serve)
+- [x] Assialsimmetria nel solver strutturato: `analysis heat 2d axisymmetric` (x = r, asse x = 0 isolato, peso 2 pi x in volume, capacità e spigoli). Verificata con la soluzione chiusa del cilindro (T(0) = 0.250147 contro 0.25), contrasto con il planare (0.5), transitorio che converge alla stessa soluzione, rifiuti di input (`heat2d_axisymmetric_test`). ASan/UBSan puliti. Il controllo di applicabilità del thin plate resta solo planare
 - [ ] Import STEP da altri CAD: servono file di prova prodotti da altri programmi
 - [x] ASan/UBSan sul codice nuovo di Heat 2D: UBSan pulito su tutti i test Heat 1D/2D. ASan pulito sui test del solver; sui test Gmsh resta una perdita di 2.9 KB, one-time, nell'inizializzazione statica di OCC (STEP controller) al primo caricamento di un STEP, non per chiamata. Soppressa per le sole librerie OCC nella run di verifica, non nel repo- [ ] Elementi triangolari o quadratici nel solver strutturato: rinviato, non necessario per ora
 

@@ -150,6 +150,11 @@ void nodePosition(const Mesh& mesh, int id, double& x, double& y) {
     y = (id / mesh.nxn) * mesh.hy;
 }
 
+/** @brief Weight of the integrals at abscissa x: the thickness for a plate, 2 pi x (x = r) for an axisymmetric model. */
+double weightAt(const Model& m, double x) {
+    return m.axisymmetric ? 2.0 * std::acos(-1.0) * x : m.thickness;
+}
+
 /**
  * @brief Conduction matrix K(T) and the load vector g(T, t) of the solid, with the edge terms.
  * @return false and sets err when a material value is not positive.
@@ -193,7 +198,7 @@ bool assembleSystem(const Model& m, const Mesh& mesh, const std::vector<double>&
                         return false;
                     }
                     const double q = m.source ? m.source(x, y, t) : 0.0;
-                    const double w = m.thickness * detJ;
+                    const double w = weightAt(m, x) * detJ;
 
                     for (int a = 0; a < 4; ++a) {
                         for (int b = 0; b < 4; ++b) {
@@ -216,14 +221,19 @@ bool assembleSystem(const Model& m, const Mesh& mesh, const std::vector<double>&
         const double Ta = T[static_cast<std::size_t>(e.a)];
         const double Tb = T[static_cast<std::size_t>(e.b)];
 
+        double xa = 0.0, ya = 0.0, xb = 0.0, yb = 0.0;
+        nodePosition(mesh, e.a, xa, ya);
+        nodePosition(mesh, e.b, xb, yb);
+
         if (bc.kind == BoundaryKind::HeatFlux) {
             if (!bc.value) continue;
             const double qv = bc.value(t);
             for (double sg : {-s, s}) {
                 const double Na = 0.5 * (1.0 - sg);
                 const double Nb = 0.5 * (1.0 + sg);
-                g[static_cast<std::size_t>(e.a)] += m.thickness * qv * Na * J;
-                g[static_cast<std::size_t>(e.b)] += m.thickness * qv * Nb * J;
+                const double wq = weightAt(m, Na * xa + Nb * xb);
+                g[static_cast<std::size_t>(e.a)] += wq * qv * Na * J;
+                g[static_cast<std::size_t>(e.b)] += wq * qv * Nb * J;
             }
             continue;
         }
@@ -235,13 +245,14 @@ bool assembleSystem(const Model& m, const Mesh& mesh, const std::vector<double>&
             const double Nb = 0.5 * (1.0 + sg);
             const double Tgp = Na * Ta + Nb * Tb;
             const double a = bc.h + bc.emissivity * m.stefanBoltzmann * (Tgp * Tgp + Tinf * Tinf) * (Tgp + Tinf);
-            const double w = m.thickness * a * J;
+            const double wq = weightAt(m, Na * xa + Nb * xb);
+            const double w = wq * a * J;
             K.add(e.a, e.a, w * Na * Na);
             K.add(e.a, e.b, w * Na * Nb);
             K.add(e.b, e.a, w * Nb * Na);
             K.add(e.b, e.b, w * Nb * Nb);
-            g[static_cast<std::size_t>(e.a)] += m.thickness * a * Tinf * Na * J;
-            g[static_cast<std::size_t>(e.b)] += m.thickness * a * Tinf * Nb * J;
+            g[static_cast<std::size_t>(e.a)] += wq * a * Tinf * Na * J;
+            g[static_cast<std::size_t>(e.b)] += wq * a * Tinf * Nb * J;
         }
     }
     return true;
@@ -272,7 +283,7 @@ bool assembleCapacity(const Model& m, const Mesh& mesh, Capacity kind, Sparse& C
                         err = "volumetric heat capacity must be positive";
                         return false;
                     }
-                    const double w = m.thickness * rho * detJ;
+                    const double w = weightAt(m, x) * rho * detJ;
                     for (int a = 0; a < 4; ++a)
                         for (int b = 0; b < 4; ++b) consistent.add(nodes[a], nodes[b], w * N[a] * N[b]);
                 }
@@ -341,7 +352,12 @@ std::string checkBoundary(const Boundary& b, const char* name) {
 std::string validate(const Model& m, const Options& o) {
     if (!(m.lx > 0.0) || !(m.ly > 0.0)) return "lx and ly must be positive";
     if (m.nx < 1 || m.ny < 1) return "nx and ny must be at least 1";
-    if (!(m.thickness > 0.0)) return "thickness must be positive";
+    if (!m.axisymmetric && !(m.thickness > 0.0)) return "thickness must be positive";
+    if (m.axisymmetric) {
+        // The side x = 0 is the axis of revolution: every condition there is meaningless (its weight 2 pi r is zero).
+        if (m.left.kind != BoundaryKind::HeatFlux || m.left.value || m.left.h != 0.0 || m.left.emissivity != 0.0)
+            return "the axis x = 0 of an axisymmetric model is insulated: remove the condition on the left side";
+    }
     if (!m.conductivity) return "conductivity is required";
     if (!o.steady) {
         if (!m.volumetricHeatCapacity) return "volumetric heat capacity is required for a transient run";

@@ -13,6 +13,8 @@
  *        non-linear terms (temperature-dependent conductivity, radiation).
  *
  * Plane (thin-plate) model: the plate has a uniform thickness t along z and the temperature does not vary through it.
+ * Axisymmetric model (Model::axisymmetric): x is the radius r, the solid is a revolution about x = 0, the weight is 2 pi r
+ * instead of t, and the axis is insulated. The equations below hold with that weight.
  * The complete model solved is
  * \f[
  *   t\,\rho c_p\,\frac{\partial T}{\partial t}
@@ -59,7 +61,13 @@ struct Model {
     double ly = 1.0;               ///< Plate height along y, > 0.
     int nx = 10;                   ///< Elements along x, >= 1.
     int ny = 10;                   ///< Elements along y, >= 1.
-    double thickness = 1.0;        ///< Thickness along z, > 0. Multiplies every term.
+    double thickness = 1.0;        ///< Thickness along z, > 0. Multiplies every term. Not used when axisymmetric.
+    /**
+     * @brief Axisymmetric (r-z) model: x is the radius r in [0, lx], y is the axial coordinate z, and the solid is a
+     *        revolution about the axis x = 0. Every integral carries the weight 2 pi r instead of the thickness. The
+     *        axis is insulated: validate() rejects any condition on the side x = 0.
+     */
+    bool axisymmetric = false;
     std::vector<Hole> holes;       ///< Holes. Empty = a plain plate.
 
     Conductivity2 conductivity;            ///< k(x, y, T) > 0. Required.

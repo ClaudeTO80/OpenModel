@@ -12,7 +12,7 @@
  * One command per line, `#` starts a comment, values are numbers in the caller's units (the same set for all).
  *
  * @code
- * analysis heat 2d
+ * analysis heat 2d                                # or: analysis heat 2d axisymmetric (x = r, y = z, no thickness)
  * plate lx=0.2 ly=0.1 nx=40 ny=20 thickness=0.005   # rectangle [0, lx] x [0, ly], uniform grid
  * material k=50 rhocp=3.9e6                         # constant conductivity and volumetric heat capacity
  * hole circle cx=0.1 cy=0.05 r=0.02                 # removed from the plate; may repeat

@@ -148,6 +148,7 @@ bool parseScript(const std::string& text, ScriptProblem& problem, std::vector<st
     Options o;
     bool sawAnalysis = false;
     bool sawPlate = false;
+    bool sawAxisymmetric = false, sawThickness = false;
     bool sawMaterial = false;
     bool sawStep = false;
     bool sawJob = false;
@@ -174,7 +175,14 @@ bool parseScript(const std::string& text, ScriptProblem& problem, std::vector<st
 
         if (kw == "analysis") {
             if (c.words.size() < 3 || c.words[1] != "heat" || c.words[2] != "2d") {
-                errs.push_back(where(c) + "expected 'analysis heat 2d'");
+                errs.push_back(where(c) + "expected 'analysis heat 2d' or 'analysis heat 2d axisymmetric'");
+                continue;
+            }
+            if (c.words.size() == 4 && c.words[3] == "axisymmetric") {
+                m.axisymmetric = true;
+                sawAxisymmetric = true;
+            } else if (c.words.size() > 3) {
+                errs.push_back(where(c) + "unexpected word '" + c.words[3] + "' (only 'axisymmetric' is allowed)");
                 continue;
             }
             if (sawAnalysis) errs.push_back(where(c) + "analysis repeated");
@@ -183,6 +191,7 @@ bool parseScript(const std::string& text, ScriptProblem& problem, std::vector<st
             if (sawPlate) errs.push_back(where(c) + "plate repeated");
             sawPlate = true;
             checkKeys(c, {"lx", "ly", "nx", "ny", "thickness"}, errs);
+            if (c.values.count("thickness")) sawThickness = true;
             double lx = 0.0, ly = 0.0, nx = 0.0, ny = 0.0;
             number(c, "lx", lx, errs);
             number(c, "ly", ly, errs);
@@ -322,6 +331,7 @@ bool parseScript(const std::string& text, ScriptProblem& problem, std::vector<st
         readCondition(c, m.hole, kind, errs);
     }
 
+    if (sawAxisymmetric && sawThickness) errs.push_back("thickness does not apply to an axisymmetric model");
     if (!sawAnalysis) errs.push_back("missing 'analysis heat 2d'");
     if (!sawPlate) errs.push_back("missing 'plate' line");
     if (!sawMaterial) errs.push_back("missing 'material' line");

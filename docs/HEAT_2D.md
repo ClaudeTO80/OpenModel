@@ -264,14 +264,17 @@ the panel was not opened in a browser. Those two checks remain to be done on a m
 ## 6. Limits (not done or not verified)
 
 * Staircase boundary for holes in the structured solver: first-order geometric error. Curved holes need the mesh path (5b).
-* Structured solver: only the rectangular plate. The axisymmetric (r-z) case is not in this increment.
+* Structured solver, axisymmetric case: the rectangle is read as [0, lx] x [0, ly] with x = r. The side x = 0 is the axis
+  and must stay insulated (validation rejects any condition there). Holes must lie fully inside the plate, so a hole never
+  touches the axis. The axisymmetric result is checked against a closed form and against the planar model (section 6).
 * Mesh solver: no script, CLI or GUI integration yet.
 * Not yet connected to the CLI, the GUI or the viewer. The script runs from C++ only: there is no WebUI handler yet.
 * Gmsh path: annulus generator and STEP import of one planar face (section 5b). Files from other CAD systems are not
   tested. Gmsh 4.12.1 with OpenCASCADE is installed here (`libgmsh-dev`), so the path is compiled and tested in this
   environment.
 * No time-dependent properties beyond \( T \); \( \rho c_p \) is a function of \( x, y \) only.
-* Axisymmetry is available in the mesh script and in `solveMesh` only; the structured solver stays planar.
+* Axisymmetry: available in the mesh script, in `solveMesh` and in the structured solver (`analysis heat 2d axisymmetric`).
+  The thin-plate applicability check (`assessThinPlate`) is planar only and does not apply to the r-z model.
 * The theta-method stability limit is not checked by the solver (as in Heat1D); the mesh script only warns when theta is
   below 1/2.
 * The plate model is thin: no through-thickness gradient. Whether a 3D model can be reduced to it (small Biot number,
