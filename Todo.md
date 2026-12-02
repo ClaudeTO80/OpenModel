@@ -25,10 +25,12 @@ Legenda: [x] fatto · [ ] da fare · [~] fatto nel codice, non verificato
 - [x] `kT=`: test a livello di soluzione `heat2d_kt_test` (anello con k(T)=1+0.01T, soluzione esatta via trasformata di Kirchhoff): errore 0.012 K, effetto di kT 2.5 K
 - [x] Assialsimmetria nel solver strutturato: `analysis heat 2d axisymmetric` (x = r, asse x = 0 isolato, peso 2 pi x in volume, capacità e spigoli). Verificata con la soluzione chiusa del cilindro (T(0) = 0.250147 contro 0.25), contrasto con il planare (0.5), transitorio che converge alla stessa soluzione, rifiuti di input (`heat2d_axisymmetric_test`). ASan/UBSan puliti. Il controllo di applicabilità del thin plate resta solo planare
 - [ ] Import STEP da altri CAD: servono file di prova prodotti da altri programmi
-- [x] ASan/UBSan sul codice nuovo di Heat 2D: UBSan pulito su tutti i test Heat 1D/2D. ASan pulito sui test del solver; sui test Gmsh resta una perdita di 2.9 KB, one-time, nell'inizializzazione statica di OCC (STEP controller) al primo caricamento di un STEP, non per chiamata. Soppressa per le sole librerie OCC nella run di verifica, non nel repo- [ ] Elementi triangolari o quadratici nel solver strutturato: rinviato, non necessario per ora
+- [x] ASan/UBSan sul codice nuovo di Heat 2D: UBSan pulito su tutti i test Heat 1D/2D. ASan pulito sui test del solver; sui test Gmsh resta una perdita di 2.9 KB, one-time, nell'inizializzazione statica di OCC (STEP controller) al primo caricamento di un STEP, non per chiamata. Soppressa per le sole librerie OCC nella run di verifica, non nel repo
+- [ ] Elementi triangolari o quadratici nel solver strutturato: rinviato, non necessario per ora
 
 ## Termica 1D
-- [ ] Riverificare la lista dei limiti e del backlog della 1D (non l'ho controllata in questa sessione)
+- [x] Riverificare la lista dei limiti e del backlog della 1D: ogni affermazione di `docs/HEAT_1D.md` controllata contro il codice. Corrette tre frasi: mesh uniforme per segmento (non globale), GUI presente (pannello "Heat 1D…"), sezioni mostrate nel viewer. Confermate: nessun controllo di stabilità, capacità costruita una volta per run, nessuna sorgente di radiazione separata, nessuna CLI, nessuna dipendenza temporale, solo solver interno, nessun confronto con CalculiX (il test controlla solo il rifiuto di `solver=calculix`). Test GUI `gui_heat1d_smoke.js`: 26/26 con backend stub, dopo aver corretto un selettore ambiguo nel test
+- [~] GUI Heat 1D: verificata headless con backend stub; non nella WebUI reale (SDK assente)
 
 ## WebUI e GUI
 - [ ] Build MSVC di `openmodel-webui` con VS2026 (fix C++23 in `07ecd54`): conferma dell'utente

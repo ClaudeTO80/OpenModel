@@ -1,6 +1,6 @@
 # One-dimensional heat conduction (`OpenModel::Heat1D`)
 
-Status: **core solver, script and GUI panel implemented and tested**; not yet connected to the CLI or to the CalculiX/Elmer writers.
+Status: **core solver and script implemented and tested; GUI panel implemented and checked headless against a stub backend** (`tests/webgl/gui_heat1d_smoke.js`, needs `OPENMODEL_TEST_WEBGL_VIEWER`), not in the real WebUI (SDK absent here). Not yet connected to the CLI or to the CalculiX/Elmer writers.
 Header: `include/OpenModel/Heat1D.hpp`. Source: `src/Heat1D.cpp`. Tests: `tests/heat1d_test.cpp` (CTest `heat1d_test`).
 
 The first model is the complete one (every term below switched on). The simplifications are switches of the same
@@ -135,14 +135,14 @@ The tests use the solver's own quadrature and nodes in the energy check; they do
 
 ## 7. Limits (not done or not verified)
 
-* One uniform mesh; no quadratic elements; no adaptive or non-uniform mesh.
+* Uniform elements inside each segment; the interfaces between segments are nodes. No quadratic elements; no adaptive or non-uniform refinement inside a segment.
 * \( \rho c_p \) does not depend on \( T \) (the capacity matrix is built once per run).
 * No check of the explicit stability limit (\( \theta < 1/2 \)); the user chooses the step.
 * A separate radiation sink temperature is not supported.
 * Not compared with CalculiX (`*HEAT TRANSFER`) or with a second code. That comparison is the next step to put the
   numbers on an independent footing.
-* Script parser done (`Heat1DScript`), with one or more materials along the axis; no GUI, no CLI command and no viewer
-  output yet.
+* Script parser and runner done (`Heat1DScript`), with one or more materials along the axis. GUI panel present: run, time
+  selector, temperature profile, CSV download, and display of the cross-sections in the viewer. No CLI command yet.
 * A material interface is a node: a segment boundary cannot fall inside an element.
 * Only 1D along the axis (the flow and the geometry are along the axis; the section is given by A and P). The 2D/3D
   formulation and the FEM mesh of OpenModel are out of scope: the 1D model has no mesh and runs only with the internal
@@ -156,7 +156,7 @@ The tests use the solver's own quadrature and nodes in the energy check; they do
    defined in a later step).
 3. **Scope of 1D**: flows and geometry along the axis. Sections: rectangle, circle, tube, regular polygon, and a table
    for A(x) and P(x) by segments.
-4. **GUI**: all the options of the backend (to be implemented; not verifiable here, since the WebUI SDK is absent).
+4. **GUI**: panel implemented with the script options; verified headless against a stub backend, not in the real WebUI (SDK absent here).
 
 ## 9. Script (`analysis heat 1d`)
 

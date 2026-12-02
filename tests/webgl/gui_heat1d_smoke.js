@@ -98,7 +98,8 @@ const bridge = () => {
     check((await page.textContent('#heatErrors')) === '', 'no error is shown for a converged run');
     await page.selectOption('#heatTime', '0');
     check((await page.getAttribute('#heatPlot polyline', 'points')) !== points, 'choosing another time redraws the plot');
-    check((await page.locator('button:has-text("Download CSV")').count()) === 1, 'the CSV download button is there');
+    // Scoped to the 1D panel: the 2D panel has its own 'Download CSV' button in the same page.
+    check((await page.locator('#heatOut button:has-text("Download CSV")').count()) === 1, 'the CSV download button is there');
 
     // 1b. The primitive chain: a second primitive with a tube section, set in the script and sent to the backend.
     check((await page.locator('#heatPrims > div').count()) === 1, 'the chain starts with one primitive');
