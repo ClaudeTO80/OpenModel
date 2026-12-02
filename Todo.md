@@ -47,5 +47,5 @@ Legenda: [x] fatto · [ ] da fare · [~] fatto nel codice, non verificato
 - [ ] Build della WebUI su main dopo l'applicazione della patch
 
 ## Git e consegna
-- [x] Patch per `main`: rigenerare dopo ogni nuovo commit. Generata da `origin/main..HEAD --no-merges` (23 commit al 2026-12-03), applicata con `git am` su un clone fresco di `main`; l'albero risultante è identico a `Thermo2D`, già verificato con la suite completa. Avvisi di spazi bianchi solo nei fixture STEP preesistenti
+- [x] Patch per `main`: rigenerare dopo ogni nuovo commit con `git format-patch --no-merges origin/main..HEAD`, poi applicare con `git am` su un clone fresco di `main` e confrontare l'albero con `Thermo2D`. Ultimo controllo: serie applicata pulita, albero identico a `Thermo2D` (2026-12-03). Avvisi di spazi bianchi solo nei fixture STEP preesistenti
 - [ ] Hook "Branch unpushed commits": falso positivo. Il clone non ha il ref `origin/Thermo2D` perché il refspec di fetch copre solo `main`. Decidere se correggere la configurazione del clone
