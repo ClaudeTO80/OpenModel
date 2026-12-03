@@ -9,6 +9,7 @@
 #include <cmath>
 #include <cstddef>
 #include <map>
+#include <string>
 #include <vector>
 
 namespace OpenModel::Heat2D::detail {
@@ -47,64 +48,85 @@ inline std::vector<double> multiply(const Sparse& A, const std::vector<double>& 
 /**
  * @brief Solves A x = b for the symmetric positive-definite matrix, after the fixed nodes are imposed.
  *
- * The fixed rows become identity rows; the columns of the fixed nodes move to the right-hand side so that the system
- * stays symmetric. The solve is conjugate gradient with a Jacobi preconditioner.
+ * The fixed nodes are eliminated: their rows are dropped and their columns move to the right-hand side, so the system
+ * stays symmetric. The free rows are flattened once into arrays, which makes each product of the conjugate-gradient
+ * loop a sweep over contiguous data. A is read, not copied or modified. The preconditioner is Jacobi.
  */
-inline bool solveFixed(Sparse A, std::vector<double> b, const std::vector<char>& fixed, const std::vector<double>& fixedValue,
-                std::vector<double>& x, std::string& err) {
+inline bool solveFixed(const Sparse& A, std::vector<double> b, const std::vector<char>& fixed,
+                       const std::vector<double>& fixedValue, std::vector<double>& x, std::string& err) {
     const std::size_t n = A.rows.size();
-    for (std::size_t i = 0; i < n; ++i) {
-        if (fixed[i]) continue;
-        for (auto it = A.rows[i].begin(); it != A.rows[i].end();) {
-            const std::size_t j = static_cast<std::size_t>(it->first);
-            if (fixed[j]) {
-                b[i] -= it->second * fixedValue[j];
-                it = A.rows[i].erase(it);
-            } else {
-                ++it;
-            }
-        }
-    }
+
+    std::vector<std::size_t> start(n + 1, 0);
+    std::vector<std::size_t> col;
+    std::vector<double> val;
     std::vector<double> diag(n, 1.0);
     for (std::size_t i = 0; i < n; ++i) {
+        start[i] = col.size();
         if (fixed[i]) {
-            A.rows[i].clear();
-            A.rows[i][static_cast<int>(i)] = 1.0;
             b[i] = fixedValue[i];
+            continue;
         }
-        const auto it = A.rows[i].find(static_cast<int>(i));
-        if (it == A.rows[i].end() || !(it->second > 0.0)) {
+        bool hasDiagonal = false;
+        for (const auto& [jj, v] : A.rows[i]) {
+            const std::size_t j = static_cast<std::size_t>(jj);
+            if (fixed[j]) {
+                b[i] -= v * fixedValue[j];
+            } else {
+                col.push_back(j);
+                val.push_back(v);
+                if (j == i) {
+                    hasDiagonal = true;
+                    diag[i] = v;
+                }
+            }
+        }
+        if (!hasDiagonal || !(diag[i] > 0.0)) {
             err = "the linear system is singular: the temperature level is not fixed";
             return false;
         }
-        diag[i] = it->second;
     }
+    start[n] = col.size();
 
-    // Conjugate gradient with Jacobi preconditioner, starting from x.
+    // Unknowns are the free nodes; fixed nodes are zero in the working vectors and are restored at the end.
     x.resize(n, 0.0);
-    std::vector<double> Ax = multiply(A, x);
-    std::vector<double> r(n);
+    std::vector<double> u(n, 0.0), r(n, 0.0), z(n, 0.0), p(n, 0.0), Ap(n, 0.0);
+    const auto apply = [&](const std::vector<double>& v, std::vector<double>& y) {
+        for (std::size_t i = 0; i < n; ++i) {
+            double s = 0.0;
+            for (std::size_t k = start[i]; k < start[i + 1]; ++k) s += val[k] * v[col[k]];
+            y[i] = s;
+        }
+    };
+    for (std::size_t i = 0; i < n; ++i) {
+        if (!fixed[i]) u[i] = x[i];
+    }
+    apply(u, Ap);
     double bnorm = 0.0;
     for (std::size_t i = 0; i < n; ++i) {
-        r[i] = b[i] - Ax[i];
         bnorm += b[i] * b[i];
+        if (!fixed[i]) r[i] = b[i] - Ap[i];
     }
     bnorm = std::sqrt(bnorm);
     if (bnorm == 0.0) bnorm = 1.0;
 
-    std::vector<double> z(n);
     for (std::size_t i = 0; i < n; ++i) z[i] = r[i] / diag[i];
-    std::vector<double> p = z;
+    p = z;
     double rz = 0.0;
     for (std::size_t i = 0; i < n; ++i) rz += r[i] * z[i];
 
+    const auto finish = [&]() {
+        for (std::size_t i = 0; i < n; ++i) x[i] = fixed[i] ? fixedValue[i] : u[i];
+    };
     const int maxIterations = static_cast<int>(20 * n + 1000);
     for (int it = 0; it < maxIterations; ++it) {
         double rnorm = 0.0;
         for (std::size_t i = 0; i < n; ++i) rnorm += r[i] * r[i];
-        if (std::sqrt(rnorm) <= 1e-13 * bnorm) return true;
+        if (std::sqrt(rnorm) <= 1e-13 * bnorm) {
+            finish();
+            return true;
+        }
 
-        const std::vector<double> Ap = multiply(A, p);
+        apply(p, Ap);
         double pAp = 0.0;
         for (std::size_t i = 0; i < n; ++i) pAp += p[i] * Ap[i];
         if (!(pAp > 0.0)) {
@@ -113,7 +135,7 @@ inline bool solveFixed(Sparse A, std::vector<double> b, const std::vector<char>&
         }
         const double alpha = rz / pAp;
         for (std::size_t i = 0; i < n; ++i) {
-            x[i] += alpha * p[i];
+            u[i] += alpha * p[i];
             r[i] -= alpha * Ap[i];
         }
         for (std::size_t i = 0; i < n; ++i) z[i] = r[i] / diag[i];
