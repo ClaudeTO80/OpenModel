@@ -166,7 +166,10 @@ bool parseMeshScript(const std::string& text, MeshScriptProblem& problem, std::v
             // The solver checks that k stays positive.
             double kT = 0.0;
             if (!optionalNumber(c, "kT", kT, errs)) continue;
-            if (kT == 0.0) p.model.conductivity = [k](double, double, double) { return k; };
+            if (kT == 0.0) {
+                p.model.conductivity = [k](double, double, double) { return k; };
+                p.model.conductivityIsConstant = true;
+            }
             else p.model.conductivity = [k, kT](double, double, double T) { return k * (1.0 + kT * T); };
             p.model.volumetricHeatCapacity = [rho](double, double) { return rho; };
         } else if (kw == "boundary") {

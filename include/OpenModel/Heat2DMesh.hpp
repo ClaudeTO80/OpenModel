@@ -44,6 +44,11 @@ struct MeshModel {
      */
     bool axisymmetric = false;
     Conductivity2 conductivity;                   ///< k(x, y, T) > 0. Required.
+    /**
+     * @brief True when k does not depend on T (see Heat2D::Model::conductivityIsConstant). With no radiating side the
+     *        Picard loop solves once per step.
+     */
+    bool conductivityIsConstant = false;
     Source2 source;                               ///< q(x, y, t). Empty = none.
     Field2 volumetricHeatCapacity;                ///< rho c_p(x, y) > 0. Required for a transient run.
     Field2 initialTemperature;                    ///< T(x, y) at t = 0 for a transient run. Empty = 0 everywhere.

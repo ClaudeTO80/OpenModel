@@ -71,6 +71,12 @@ struct Model {
     std::vector<Hole> holes;       ///< Holes. Empty = a plain plate.
 
     Conductivity2 conductivity;            ///< k(x, y, T) > 0. Required.
+    /**
+     * @brief True when k does not depend on T. Set by the scripts when no temperature dependence is given. The problem
+     *        is then linear as long as no side radiates, and the Picard loop solves once per step instead of iterating.
+     *        A false value is always safe: it only costs the extra iterations.
+     */
+    bool conductivityIsConstant = false;
     Field2 volumetricHeatCapacity;         ///< rho * c_p(x, y) > 0. Required for a transient run.
     Source2 source;                        ///< Volumetric source q(x, y, t). Empty = none.
 

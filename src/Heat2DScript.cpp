@@ -215,6 +215,7 @@ bool parseScript(const std::string& text, ScriptProblem& problem, std::vector<st
             if (!(k > 0.0)) errs.push_back(where(c) + "k must be positive");
             if (!(rho > 0.0)) errs.push_back(where(c) + "rhocp must be positive");
             m.conductivity = [k](double, double, double) { return k; };
+            m.conductivityIsConstant = true;
             m.volumetricHeatCapacity = constantField(rho);
         } else if (kw == "hole") {
             if (c.words.size() < 2) {

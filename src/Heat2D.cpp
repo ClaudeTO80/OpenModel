@@ -259,6 +259,15 @@ bool assembleSystem(const Model& m, const Mesh& mesh, const std::vector<double>&
 }
 
 /** @brief Consistent capacity matrix, or its row-sum lumping. */
+/** @brief True when neither the conduction nor the edge terms depend on T: constant k and no radiating side. */
+bool isLinearProblem(const Model& m, const Mesh& mesh) {
+    if (!m.conductivityIsConstant) return false;
+    for (const Edge& e : mesh.edges) {
+        if (e.bc->kind == BoundaryKind::Convection && e.bc->emissivity != 0.0) return false;
+    }
+    return true;
+}
+
 bool assembleCapacity(const Model& m, const Mesh& mesh, Capacity kind, Sparse& C, std::string& err) {
     const std::size_t n = static_cast<std::size_t>(mesh.nxn) * mesh.nyn;
     Sparse consistent(n);
@@ -455,6 +464,7 @@ Result solve(const Model& m, const Options& o) {
         std::vector<double> fixedValue;
         fixedNodes(m, mesh, 0.0, fixed, fixedValue);
         std::vector<double> Tk = T;
+        const bool linear = isLinearProblem(m, mesh);
         bool converged = false;
         int its = 0;
         for (int it = 1; it <= o.maxIterations; ++it) {
@@ -469,7 +479,7 @@ Result solve(const Model& m, const Options& o) {
             for (std::size_t i = 0; i < n; ++i) change = std::max(change, std::abs(T[i] - Tk[i]));
             Tk = T;
             its = it;
-            if (change <= o.tolerance * std::max(1.0, maxAbs(Tk))) {
+            if (linear || change <= o.tolerance * std::max(1.0, maxAbs(Tk))) {
                 converged = true;
                 break;
             }
@@ -486,6 +496,7 @@ Result solve(const Model& m, const Options& o) {
     }
 
     const double theta = o.theta;
+    const bool linear = isLinearProblem(m, mesh);
     const int steps = std::max(1, static_cast<int>(std::ceil(o.endTime / o.timeStep - 1e-9)));
     const double dt = o.endTime / steps;
 
@@ -536,7 +547,7 @@ Result solve(const Model& m, const Options& o) {
             for (std::size_t i = 0; i < n; ++i) change = std::max(change, std::abs(Tnew[i] - Tk[i]));
             Tk = Tnew;
             its = it;
-            if (change <= o.tolerance * std::max(1.0, maxAbs(Tk))) {
+            if (linear || change <= o.tolerance * std::max(1.0, maxAbs(Tk))) {
                 converged = true;
                 break;
             }

@@ -198,6 +198,15 @@ bool fixedNodes(const TriangleMesh& m, const MeshModel& model, double t, std::ve
     return true;
 }
 
+/** @brief True when neither the conduction nor the edge terms depend on T: constant k and no radiating side. */
+bool isLinearMesh(const MeshModel& model) {
+    if (!model.conductivityIsConstant) return false;
+    for (const auto& entry : model.boundaries) {
+        if (entry.second.kind == BoundaryKind::Convection && entry.second.emissivity != 0.0) return false;
+    }
+    return true;
+}
+
 /** @brief Picard iteration of one (theta) step: coefficients frozen at the iterate, until the change is small. */
 bool picardStep(const TriangleMesh& m, const MeshModel& model, const Sparse& C, const std::vector<double>& CT,
                 const std::vector<double>& KTn, const std::vector<double>& gn, double tn, double dt, double theta,
@@ -206,6 +215,7 @@ bool picardStep(const TriangleMesh& m, const MeshModel& model, const Sparse& C, 
     const std::size_t n = m.nodes.size();
     std::vector<double> Tk = Tstart;
     const double tnp1 = tn + dt;
+    const bool linear = isLinearMesh(model);
     for (int it = 1; it <= o.maxIterations; ++it) {
         Sparse Kk;
         std::vector<double> gk;
@@ -228,7 +238,7 @@ bool picardStep(const TriangleMesh& m, const MeshModel& model, const Sparse& C, 
         }
         Tk = Tnew;
         iterations = it;
-        if (change <= o.tolerance * scale) {
+        if (linear || change <= o.tolerance * scale) {
             Tout = Tk;
             return true;
         }
